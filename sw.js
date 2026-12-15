@@ -1,4 +1,4 @@
-const CACHE = 'pace-eval-v21';
+const CACHE = 'pace-eval-v22';
 const ASSETS = [
   './',
   './index.html',

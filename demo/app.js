@@ -531,6 +531,7 @@ function makeSigPad(label) {
   const ctx = canvas.getContext('2d');
   ctx.fillStyle = '#fff';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
+  let inked = false;  // white background is opaque, so pixels can't tell a blank pad from a signed one
   ctx.lineWidth = 3;
   ctx.lineCap = 'round';
   ctx.strokeStyle = '#111827';
@@ -542,7 +543,7 @@ function makeSigPad(label) {
     return { x: (src.clientX - r.left) * (canvas.width / r.width), y: (src.clientY - r.top) * (canvas.height / r.height) };
   };
   const down = (e) => { e.preventDefault(); drawing = true; const p = pos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); };
-  const move = (e) => { if (!drawing) return; e.preventDefault(); const p = pos(e); ctx.lineTo(p.x, p.y); ctx.stroke(); };
+  const move = (e) => { if (!drawing) return; e.preventDefault(); const p = pos(e); ctx.lineTo(p.x, p.y); ctx.stroke(); inked = true; };
   const up = () => (drawing = false);
 
   canvas.addEventListener('mousedown', down);
@@ -554,12 +555,12 @@ function makeSigPad(label) {
   canvas.addEventListener('touchend', up);
 
   const bar = el('div', { class: 'sigpad-bar' });
-  const clearBtn = el('button', { class: 'btn ghost small', onclick: () => { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height); } }, ['Clear']);
+  const clearBtn = el('button', { class: 'btn ghost small', onclick: () => { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height); inked = false; } }, ['Clear']);
   bar.appendChild(el('span', { class: 'sigpad-label' }, [label]));
   bar.appendChild(clearBtn);
   wrap.appendChild(bar);
   wrap.appendChild(canvas);
-  return { wrap, canvas, get: () => (ctx.getImageData(0, 0, canvas.width, canvas.height).data.some((v, i) => i % 4 === 3 && v > 0) ? canvas.toDataURL() : null) };
+  return { wrap, canvas, get: () => (inked ? canvas.toDataURL() : null) };
 }
 
 /* ============================== Stopwatches ============================== */
@@ -844,8 +845,8 @@ function saveEval() {
   if (!current.evaluator.trim()) { toast('Evaluator name is required.'); return; }
 
   stopAllTimers();
-  current.evaluatorSig = current._sigEvaluator ? current._sigEvaluator.get() : null;
-  current.employeeSig = current._sigEmployee ? current._sigEmployee.get() : null;
+  current.evaluatorSig = (current._sigEvaluator && current._sigEvaluator.get()) || current.evaluatorSig || null;  // keep a saved signature if nothing new was drawn
+  current.employeeSig = (current._sigEmployee && current._sigEmployee.get()) || current.employeeSig || null;  // keep a saved signature if nothing new was drawn
   delete current._sigEvaluator;
   delete current._sigEmployee;
 
